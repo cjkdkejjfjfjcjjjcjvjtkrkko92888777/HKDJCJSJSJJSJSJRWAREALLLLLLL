@@ -263,37 +263,6 @@ end)
 task.spawn(function() 
 loadstring(game:HttpGet("https://raw.githubusercontent.com/cjkdkejjfjfjcjjjcjvjtkrkko92888777/HKDJCJSJSJJSJSJRWAREALLLLLLL/refs/heads/main/FigureStuff.lua"))() 
 end) 
-task.spawn(function() 
-local blaaaa = workspace:WaitForChild("seek2") 
-if blaaaa then
-local ANIMATION_ID = "rbxassetid://9896641335"
-    
-    local controller = blaaaa:FindFirstChildWhichIsA("AnimationController", true)
-assert(controller, "Không tìm thấy AnimationController trong model")
-
-local animator = controller:FindFirstChildOfClass("Animator")
-if not animator then
-    animator = Instance.new("Animator")
-    animator.Parent = controller
-end
-
--- Play animation
-local animation = Instance.new("Animation")
-animation.AnimationId = ANIMATION_ID
-
-local loaded, track = pcall(function()
-    return animator:LoadAnimation(animation)
-end)
-
-if not loaded or not track then
-    warn("[Seek] Không load được animation " .. ANIMATION_ID .. ":", track)
-    return
-end
-
-track.Looped = false
-track:Play()
-end
-end) 
 -- ======================================================================
 -- PHẦN: ĐÁNH DẤU ĐÃ KHỞI ĐỘNG, ĐỢI MỞ CỬA ĐẦU TIÊN
 -- ======================================================================
@@ -322,8 +291,10 @@ task.spawn(function()
     caption("Hardcore Initiated")
     task.wait(2)
     caption("Made by noonie#0001 (Scripter) and Ping#1841 (Music composer and Modeler)")
-    task.wait(4)
+    task.wait(2)
     caption("Fixed version by guestly aka outernal")
+    task.wait(2)
+    caption("Credit to Voxy356 for helping finding the hc source. ")
     task.wait(2)
     caption(messages[math.random(1, #messages)])
 end)
