@@ -70,26 +70,34 @@ local function setupSeek(seekModel)
     if handled[seekModel] then return end
     handled[seekModel] = true
 
-    local seekRig = seekModel:FindFirstChild("SeekRig")
-    if not seekRig then return end
+    local seekRig = seekModel:WaitForChild("SeekRig", 3)
+    if not seekRig then
+        handled[seekModel] = nil
+        return
+    end
 
-    -- Tải model Seek mới
     local ok, objects = pcall(game.GetObjects, game, SEEK_MODEL_ID)
     local clone = ok and objects and objects[1]
     if not clone then
         warn("[Seek] Không tải được model Seek:", objects)
+        handled[seekModel] = nil
         return
     end
     clone.Name = "seek2"
 
-    -- Tắt sẵn mọi âm thanh trong Figure của clone
-    for _, sound in ipairs(clone.Figure:GetChildren()) do
+    local parts, reason = findCloneParts(clone)
+    if not parts then
+        warn("[Seek] Bỏ qua Seek này:", reason)
+        clone:Destroy()
+        return
+    end
+
+    for _, sound in ipairs(parts.figure:GetChildren()) do
         if sound:IsA("Sound") then
             sound:Stop()
         end
     end
 
-    -- Bỏ mắt và phần đen của Seek gốc
     local head = seekRig:FindFirstChild("Head")
     if head then
         local eye = head:FindFirstChild("Eye")
@@ -98,59 +106,47 @@ local function setupSeek(seekModel)
         if black then black:Destroy() end
     end
 
-    clone.Parent = workspace
-    
-
--- Đặt trước mặt người chơi, quay mặt về phía người c
-
--- Tìm AnimationController
-
-
-    local cloneRig = clone:FindFirstChild("SeekRig")
-    local cloneRoot = cloneRig:FindFirstChild("Root")
+    local cloneRoot = parts.root
     cloneRoot.Anchored = true
-    
-    local ANIMATION_ID = "rbxassetid://9896641335"
-    
-    local controller = clone:FindFirstChildWhichIsA("AnimationController", true)
-assert(controller, "Không tìm thấy AnimationController trong model")
 
-local animator = controller:FindFirstChildOfClass("Animator")
-if not animator then
-    animator = Instance.new("Animator")
-    animator.Parent = controller
-end
-
--- Play animation
-local animation = Instance.new("Animation")
-animation.AnimationId = ANIMATION_ID
-
-local loaded, track = pcall(function()
-    return animator:LoadAnimation(animation)
-end)
-
-if not loaded or not track then
-    warn("[Seek] Không load được animation " .. ANIMATION_ID .. ":", track)
-    return
-end
-
-track.Looped = false
-track:Play()
-
-    -- Dọn dẹp khi Seek gốc biến mất
     local alive = true
     local heartbeat
+    local idleTrack
     local function cleanup()
         if not alive then return end
         alive = false
+        activeClones[clone] = nil
         if heartbeat then heartbeat:Disconnect() end
+        if idleTrack then idleTrack:Stop(0) end
         clone:Destroy()
     end
-    seekModel.AncestryChanged:Connect(function()
+    activeClones[clone] = cleanup
+
+    track(seekModel.AncestryChanged:Connect(function()
         if not seekModel:IsDescendantOf(workspace) then
             cleanup()
         end
-    end)
+    end))
+
+    clone.Parent = workspace
+
+    local animator = parts.controller:FindFirstChildOfClass("Animator")
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = parts.controller
+    end
+
+    -- Idle: giữ lại track để dừng đúng lúc chase
+    local idleAnim = Instance.new("Animation")
+    idleAnim.AnimationId = IDLE_ANIMATION_ID
+    local okIdle, loadedIdle = pcall(animator.LoadAnimation, animator, idleAnim)
+    if okIdle and loadedIdle then
+        idleTrack = loadedIdle
+        idleTrack.Looped = false
+        idleTrack:Play()
+    else
+        warn("[Seek] Không load được animation idle:", loadedIdle)
+    end
 
     -- Mỗi frame: clone bám theo Seek gốc, tắt tiếng bước chân gốc, ẩn thân gốc
     heartbeat = RunService.Heartbeat:Connect(function()
@@ -181,23 +177,60 @@ track:Play()
         until gameModule.chase or not alive
         if not alive then return end
 
+        -- Dừng idle trước khi raise, để raise bắt đầu từ frame đầu
+        if idleTrack then
+            idleTrack:Stop(0)
+            idleTrack = nil
+        end
+
         task.delay(FOOTSTEP_DELAY, function()
             if not alive then return end
-            local figure = clone:FindFirstChild("Figure")
-            if figure then
-                figure.FootstepsFar:Play()
-                figure.Footsteps:Play()
-                figure.Splashing:Play()
-                figure["Splashing Far"]:Play()
+            for _, name in ipairs({"FootstepsFar", "Footsteps", "Splashing", "Splashing Far"}) do
+                local sound = parts.figure:FindFirstChild(name)
+                if sound then
+                    sound:Play()
+                end
             end
         end)
 
-        local controller = cloneRig.AnimationController
-        local raise = controller:LoadAnimation(cloneRig.AnimRaise)
-        raise:Play()
-        raise.Stopped:Wait()
-        if not alive then return end
-        controller:LoadAnimation(cloneRig.AnimRun):Play()
+        local okRaise, raise = pcall(animator.LoadAnimation, animator, parts.raise)
+        if okRaise and raise then
+            -- Đợi raise nạp xong. Play khi Length còn 0 thì track có thể dừng ngay,
+            -- và AnimRun sẽ đè lên.
+            local loadStart = os.clock()
+            repeat
+                task.wait()
+            until raise.Length > 0 or not alive or os.clock() - loadStart > RAISE_TIMEOUT
+            if not alive then return end
+
+            if raise.Length > 0 then
+                local raiseDone = false
+                local stoppedConn = raise.Stopped:Connect(function()
+                    raiseDone = true
+                end)
+
+                raise:Play(0) -- fade 0: bắt đầu thẳng từ frame đầu, không blend với idle
+
+                local playStart = os.clock()
+                local limit = raise.Length + 1
+                repeat
+                    task.wait()
+                until raiseDone or not alive or os.clock() - playStart > limit
+                stoppedConn:Disconnect()
+                if not alive then return end
+            else
+                warn("[Seek] AnimRaise không nạp được, bỏ qua raise")
+            end
+        else
+            warn("[Seek] Không load được AnimRaise:", raise)
+        end
+
+        local okRun, runTrack = pcall(animator.LoadAnimation, animator, parts.run)
+        if okRun and runTrack then
+            runTrack:Play()
+        else
+            warn("[Seek] Không load được AnimRun:", runTrack)
+        end
     end)
 end
 
