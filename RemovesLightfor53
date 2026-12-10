@@ -1,12 +1,11 @@
+
 -- ======================================================================
 -- THE DARK DEPTHS (standalone)
--- Tách từ hardcore_commented.lua. Khi tới phòng 53 (hoặc khi
--- workspace.Ambience_Dark phát):
---   1) Xóa Chandelier và Light_Fixtures ở mọi phòng từ đây trở đi
+-- Chạy script là bật Dark Depths ngay, không chờ tới phòng 53.
+--   1) Xóa Chandelier và Light_Fixtures ở phòng hiện tại và mọi phòng sau
 --   2) Ambience_Dark phát -> xóa Light_Fixtures phòng hiện tại,
 --      tắt Ambience_Dark, chỉnh sương mù (FogStart 10, FogEnd 10000000)
---   3) Đặt getgenv().HardcoreDarkDepths = true (cờ cho script khác đọc,
---      thay cho cờ tick2/player của bản gốc)
+--   3) Đặt getgenv().HardcoreDarkDepths = true (cờ cho script khác đọc)
 -- Title "The Dark Depths" nằm trong area_titles.lua, không có ở đây.
 -- Không gồm: entity (A-90, Dread, ...) và vòng lặp spawn của chúng.
 -- ======================================================================
@@ -14,14 +13,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 
--- ===================== CẤU HÌNH =====================
-local DARK_DEPTHS_ROOM = 53
-
 local latestRoom = ReplicatedStorage:WaitForChild("GameData"):WaitForChild("LatestRoom")
 local env = (getgenv and getgenv()) or _G
 
-local darkDepthsActive = latestRoom.Value >= DARK_DEPTHS_ROOM
-env.HardcoreDarkDepths = darkDepthsActive
+env.HardcoreDarkDepths = true
 
 -- ===================== XÓA CHANDELIER + ĐÈN =====================
 local function darkenRoom(room)
@@ -41,30 +36,17 @@ local function darkenRoom(room)
     end
 end
 
-local function activate()
-    darkDepthsActive = true
-    env.HardcoreDarkDepths = true
+-- Phòng hiện tại: làm tối ngay khi chạy script
+local currentRoom = workspace.CurrentRooms:FindFirstChild(tostring(latestRoom.Value))
+if currentRoom then
+    task.spawn(darkenRoom, currentRoom)
 end
 
--- Phòng hiện tại (nếu chạy script khi đã tới Dark Depths)
-if darkDepthsActive then
-    local room = workspace.CurrentRooms:FindFirstChild(tostring(latestRoom.Value))
-    if room then
-        task.spawn(darkenRoom, room)
-    end
-end
-
+-- Mọi phòng mới: làm tối
 latestRoom.Changed:Connect(function(value)
-    if value == DARK_DEPTHS_ROOM then
-        activate()
-    end
-
-    -- Bản gốc: if 52 < value or player then (xóa Chandelier)
-    if value >= DARK_DEPTHS_ROOM or darkDepthsActive then
-        local room = workspace.CurrentRooms:WaitForChild(tostring(value), 10)
-        if room then
-            darkenRoom(room)
-        end
+    local room = workspace.CurrentRooms:WaitForChild(tostring(value), 10)
+    if room then
+        darkenRoom(room)
     end
 end)
 
@@ -72,7 +54,6 @@ end)
 -- Khi nhạc nền tối phát: xóa đèn phòng hiện tại, tắt nhạc, xóa sương mù xa
 local ambienceDark = workspace:WaitForChild("Ambience_Dark")
 ambienceDark.Played:Connect(function()
-    activate()
     task.wait(0.01)
 
     local room = workspace.CurrentRooms:FindFirstChild(tostring(latestRoom.Value))
