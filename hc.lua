@@ -1,3 +1,4 @@
+
 -- ======================================================================
 -- HARDCORE (bản đã fix) - DOORS
 -- Chạy ở cửa 0. Các entity / hệ thống được nạp bằng loadstring từ GitHub,
@@ -27,7 +28,11 @@ local TextChatService = game:GetService("TextChatService")
 local Lighting = game:GetService("Lighting")
 local Debris = game:GetService("Debris")
 local LocalPlayer = Players.LocalPlayer
-game.ReplicatedStorage.Sounds.BulbZap.SoundId = "rbxassetid://4398878054"
+workspace.DescendantAdded:Connect(function(obj)
+    if obj:IsA("Sound") and obj.Name == "BulbZap" then
+        obj.SoundId = "rbxassetid://4398878054"
+    end
+end)
 
 -- ======================================================================
 -- PHẦN: CHỐNG CHẠY 2 LẦN
@@ -671,4 +676,4 @@ task.spawn(function()
             startDread()
         end
     end
-end) 
+end)
