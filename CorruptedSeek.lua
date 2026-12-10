@@ -1,3 +1,4 @@
+
 -- ======================================================================
 -- SEEK (standalone)
 -- Tách từ hardcore_commented.lua. Script không tự spawn Seek: nó chỉnh
@@ -110,6 +111,32 @@ local function setupSeek(seekModel)
     local cloneRoot = cloneRig:FindFirstChild("Root")
     cloneRoot.Anchored = true
     
+    local ANIMATION_ID = "rbxassetid://9896641335"
+    
+    local controller = clone:FindFirstChildWhichIsA("AnimationController", true)
+assert(controller, "Không tìm thấy AnimationController trong model")
+
+local animator = controller:FindFirstChildOfClass("Animator")
+if not animator then
+    animator = Instance.new("Animator")
+    animator.Parent = controller
+end
+
+-- Play animation
+local animation = Instance.new("Animation")
+animation.AnimationId = ANIMATION_ID
+
+local loaded, track = pcall(function()
+    return animator:LoadAnimation(animation)
+end)
+
+if not loaded or not track then
+    warn("[Seek] Không load được animation " .. ANIMATION_ID .. ":", track)
+    return
+end
+
+track.Looped = false
+track:Play()
 
     -- Dọn dẹp khi Seek gốc biến mất
     local alive = true
