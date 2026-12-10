@@ -73,7 +73,7 @@ local function runRipper()
     end)
     shaker:Start()
 
-    local firstSpeed = 100         -- tốc độ tween đầu tiên (gần như dịch chuyển tức thì)
+    local firstSpeed = 1000         -- tốc độ tween đầu tiên (gần như dịch chuyển tức thì)
     local chaseSpeed = 100           -- tốc độ đuổi sau đó
     local lift = Vector3.new(0, 5, 0)
     local hitFlag = false            -- đã bắt được người chơi -> dừng vòng theo dõi
