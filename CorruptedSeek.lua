@@ -116,9 +116,11 @@ local function setupSeek(seekModel)
     local controller = cloneRig.AnimationController
     
         local raise = controller:LoadAnimation(cloneRig.AnimRaise)
+        
         raise:Play()
+            raise.TimePosition = 0
+            
         raise.Stopped:Wait()
-        if not alive then return end
         controller:LoadAnimation(cloneRig.AnimRun):Play()
         end) 
 
