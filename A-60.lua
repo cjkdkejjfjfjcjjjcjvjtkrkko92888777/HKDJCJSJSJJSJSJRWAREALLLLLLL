@@ -1,3 +1,4 @@
+
 -- ======================================================================
 -- A-60 - BẢN CHẠY NGAY (tách từ script DOORS "Hardcore")
 -- Nhập script là A-60 xuất hiện luôn, không đợi 680 giây.
@@ -329,22 +330,17 @@ local function spawnA60()
         -- Cờ này do callback OnDeath của entity khác đặt; script này không có entity đó
         -- nên nhánh này thường không chạy. Giữ lại để giống bản gốc.
         if getgenv().death == true then
-            local env = getgenv()
-            env.Title = "A nostalgic fright..."
-            env.Description = "Might Come back..."
-            env.Reason = "Encounter and survive the rare Entity called A-60"
-            env.BadgeId = 2129311962
-            env.Category = 10
+            
 
-            local achievementUnlock = require(LocalPlayer.PlayerGui.MainUI.Initiator.Main_Game.RemoteListener.Modules.AchievementUnlock)
-            for _, achievement in pairs(require(ReplicatedStorage.Achievements)) do
-                achievement.Title = env.Title
-                achievement.Desc = env.Description
-                achievement.Reason = env.Reason
-                achievement.BadgeId = env.BadgeId
-                achievement.Category = env.Category
-            end
-            achievementUnlock(nil, "Join")
+            local DoorsNotify = loadstring(game:HttpGet("https://raw.githubusercontent.com/Guestly-Alt/Scripts/refs/heads/main/AchievementHolder.lua"))()
+            DoorsNotify({
+                Style = "UNLOCKED ACHIEVEMENT",
+                Title = "A nostalgic fright... ",
+                Description = "Might Come back... ",
+                Reason = "Encounter and survive the rare Entity called A-60",
+                Image = "rbxassetid://2129311962",
+                Time = 5
+            })
         end
     end
 
