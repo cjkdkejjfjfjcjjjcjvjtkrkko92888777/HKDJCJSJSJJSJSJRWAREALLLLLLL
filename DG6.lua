@@ -66,7 +66,7 @@ local function runDeerGod()
         Speed = 25,
         DelayTime = 0,
         HeightOffset = 4.5,
-        CanKill = false,
+        CanKill = true,
         BreakLights = true,
         FlickerLights = {true, 80},
         Cycles = {Min = 1, Max = 1, WaitTime = 0.1},
