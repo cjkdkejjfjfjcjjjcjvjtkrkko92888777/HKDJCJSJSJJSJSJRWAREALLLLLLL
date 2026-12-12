@@ -769,3 +769,65 @@ TextChatService.OnIncomingMessage = function(message)
     end
     return properties
 end
+
+-- ======================================================================
+-- PHẦN: NHẬN LỆNH TỪ WEBSITE (dán vào CUỐI script Hardcore)
+-- ======================================================================
+local WEB_URL = "https://hc-sync.onrender.com" -- đổi thành link của bạn, không có / ở cuối
+local HttpService = game:GetService("HttpService")
+
+local function runner(file)
+    return function()
+        run(file)
+    end
+end
+
+local webActions = {
+    deergod = runner("DeerGod.lua"),
+    rebound = runner("Rebound.lua"),
+    ripper = runner("Ripper.lua"),
+    shocker = runner("Shocker.lua"),
+    silence = runner("Silence.lua"),
+    frostbite = runner("Frostbite.lua"),
+    a90 = runner("A-90.lua"),
+    cease = runner("Cease.lua"),
+    a60 = startA60,
+    dread = startDread,
+    trollface = spawnTrollface,
+    monster2 = function()
+        spawnMonster(false, 15)
+    end,
+}
+
+print("[web] JobId:", game.JobId)
+if setclipboard then
+    setclipboard(game.JobId)
+end
+
+task.spawn(function()
+    local lastId = 0
+    while true do
+        local ok, list = pcall(function()
+            local url = WEB_URL .. "/events?room=" .. game.JobId
+                .. "&after=" .. string.format("%.0f", lastId)
+            return HttpService:JSONDecode(game:HttpGet(url))
+        end)
+        if ok then
+            for _, event in ipairs(list) do
+                lastId = math.max(lastId, event.id)
+                local action = webActions[event.name]
+                local delayTime = event.at - workspace:GetServerTimeNow()
+                if action and delayTime > -5 then -- bỏ lệnh quá cũ
+                    task.delay(math.max(0, delayTime), function()
+                        math.randomseed(event.id % 2147483647)
+                        action()
+                    end)
+                end
+            end
+        else
+            warn("[web] không kết nối được: " .. tostring(list))
+        end
+        task.wait(2)
+    end
+end)
+
