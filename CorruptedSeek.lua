@@ -11,6 +11,8 @@
 -- Không gồm: Vynixu Functions loadstring, entity khác, logger.
 -- ======================================================================
 
+
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -110,17 +112,22 @@ local function setupSeek(seekModel)
     local cloneRig = clone:FindFirstChild("SeekRig")
     local cloneRoot = cloneRig:FindFirstChild("Root")
     cloneRoot.Anchored = true
-    cloneRig.AnimRaise.AnimationId = "rbxassetid://9896641335" 
+   
+    
+    
+
+
+
     
     task.spawn(function() 
-    local controller = cloneRig.AnimationController
-    
-        local raise = controller:LoadAnimation(cloneRig.AnimRaise)
-        
-        raise:Play()
-            raise.TimePosition = 0
-            
-        raise.Stopped:Wait()
+    local controller = cloneRig:FindFirstChildWhichIsA("AnimationController", true)
+
+    local anim = Instance.new("Animation")
+    anim.AnimationId = "rbxassetid://9896641335"
+
+    local track = controller:LoadAnimation(anim)
+    track:Play()
+    track.Stopped:Wait()
         controller:LoadAnimation(cloneRig.AnimRun):Play()
         end) 
 
