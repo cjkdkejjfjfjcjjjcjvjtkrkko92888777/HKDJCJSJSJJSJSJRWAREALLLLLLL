@@ -1,6 +1,6 @@
 
 -- ======================================================================
--- HARDCORE (V6, bản đã fix) - DOORS
+-- HARDCORE (bản đã fix) - DOORS
 -- Chạy ở cửa 0. Các entity / hệ thống được nạp bằng loadstring từ GitHub,
 -- đúng thời điểm như script gốc. Thứ tự các phần giữ theo script gốc.
 -- Đã bỏ: logger / HWID ban (thu thập IP, HWID).
@@ -21,10 +21,9 @@ local DEBUG_SYNC = true -- in mốc spawn ra console (F9) để so sánh giữa 
 
 local MODULES = {
     "DeathOst.lua", "AreaTitles.lua", "LightChanges.lua", "RemovesLightfor53",
-    "SprintSystem.lua", "CorruptedSeek.lua", "FigureStuff.lua", "DG6.lua",
-    "A-60V6.lua", "Rebound.lua", "RipperV6.lua", "Shocker.lua", "CeaseV6.lua",
-    "Silence.lua", "FrostbiteV6.lua", "A-90.lua", "DreadV6.lua",
-    "B-60.lua", "A-150.lua",
+    "SprintSystem.lua", "CorruptedSeek.lua", "FigureStuff.lua", "DeerGod.lua",
+    "A-60.lua", "Rebound.lua", "Ripper.lua", "Shocker.lua", "Cease.lua",
+    "Silence.lua", "Frostbite.lua", "A-90.lua", "Dread.lua",
 }
 
 local Players = game:GetService("Players")
@@ -47,27 +46,11 @@ if workspace:FindFirstChild("hardcoreInit") then
 end
 
 -- ======================================================================
--- PHẦN: GHI MỐC CỬA ĐẦU TIÊN (trước khi tải module để không bỏ lỡ)
--- Mốc 0 của mọi lịch spawn = lúc cửa đầu tiên mở trên server.
--- ======================================================================
-local latestRoom = ReplicatedStorage:WaitForChild("GameData"):WaitForChild("LatestRoom")
-local SCHEDULE_START -- gán ở phần ĐÁNH DẤU ĐÃ KHỞI ĐỘNG
-local firstDoorClock -- giây server lúc cửa đầu tiên mở
-local startedAtDoorZero = latestRoom.Value == 0
-if startedAtDoorZero then
-    local doorListener
-    doorListener = latestRoom.Changed:Connect(function()
-        firstDoorClock = workspace.DistributedGameTime
-        doorListener:Disconnect()
-    end)
-end
-
--- ======================================================================
 -- PHẦN: THANH TIẾN TRÌNH LOADING + TẢI MODULE
 -- ======================================================================
 local startTime = tick()
 local hint = Instance.new("Hint", workspace)
-hint.Text = "Started Loading Hardcore (V6) "
+hint.Text = "Started Loading Hardcore"
 
 local sources = {}
 
@@ -119,6 +102,7 @@ Debris:AddItem(hint, 3)
 -- ======================================================================
 local mainUI = LocalPlayer.PlayerGui:WaitForChild("MainUI")
 local MainGame = require(mainUI.Initiator.Main_Game)
+local latestRoom = ReplicatedStorage.GameData.LatestRoom
 
 local function caption(text)
     MainGame.caption(text, true, 4)
@@ -285,23 +269,12 @@ end)
 
 -- ======================================================================
 -- PHẦN: ĐÁNH DẤU ĐÃ KHỞI ĐỘNG, ĐỢI MỞ CỬA ĐẦU TIÊN
--- Mốc 0 của mọi lịch spawn = lúc cửa đầu tiên mở (giống bản gốc).
+-- Mọi lịch spawn bắt đầu từ thời điểm cửa này mở (giống bản gốc).
 -- ======================================================================
 Instance.new("BoolValue", workspace).Name = "hardcoreInit"
 getgenv().death = false
 
-if startedAtDoorZero then
-    -- cửa có thể đã mở trong lúc tải module: dùng mốc đã ghi ở trên
-    repeat
-        task.wait()
-    until firstDoorClock
-    SCHEDULE_START = firstDoorClock
-else
-    -- script chạy sau khi cửa đầu đã mở: không khớp với các máy chạy ở cửa 0
-    warn("[sync] script chạy sau cửa đầu, lịch không khớp với các máy chạy ở cửa 0")
-    latestRoom:GetPropertyChangedSignal("Value"):Wait()
-    SCHEDULE_START = workspace.DistributedGameTime
-end
+latestRoom:GetPropertyChangedSignal("Value"):Wait()
 
 -- ======================================================================
 -- PHẦN: LỜI NHẮN KHI VÀO GAME
@@ -317,9 +290,8 @@ task.spawn(function()
         "not edible tho.",
         "voorpr0 not gud gud",
         "restisminismpeacism_silencism.",
-        "did you know that this is a simulated version of og hc v6???" 
     }
-    caption("Hardcore (V6) Initiated")
+    caption("Hardcore Initiated")
     task.wait(2)
     caption("Made by noonie#0001 (Scripter) and Ping#1841 (Music composer and Modeler)")
     task.wait(2)
@@ -381,6 +353,8 @@ end)
 --   - seed RNG: game.JobId + SYNC_SALT + tên entity => cùng dãy số ngẫu nhiên
 --   - đồng hồ: workspace.DistributedGameTime (giây kể từ khi server chạy)
 -- ======================================================================
+local SCHEDULE_START -- gán ở phần LỊCH SPAWN, = lúc cửa đầu tiên mở
+
 local function hashString(s)
     local h = 5381
     for i = 1, #s do
@@ -456,19 +430,14 @@ local function scheduleAt(t, action)
 end
 
 -- ======================================================================
--- PHẦN: THƯ VIỆN MONSTER2 + HÀM SPAWN CÁC ENTITY
+-- PHẦN: ENTITY MONSTER2 + HÀM SPAWN CÁC ENTITY
 -- ======================================================================
--- Chỉ tải source 1 lần. Mỗi lần dùng thì loadstring lại để mỗi entity có bảng riêng, giống bản gốc.
-local librarySource
-local function getLibrarySource()
-    if not librarySource then
-        librarySource = game:HttpGet(LIBRARY_URL)
-    end
-    return librarySource
-end
-
+local cachedLibrary
 local function loadLibrary()
-    return loadstring(getLibrarySource())()
+    if not cachedLibrary then
+        cachedLibrary = loadstring(game:HttpGet(LIBRARY_URL))()
+    end
+    return cachedLibrary
 end
 
 local jumpscareData = {
@@ -544,19 +513,13 @@ end
 local a60Loaded = false
 local function startA60()
     a60Loaded = true
-    run("A-60V6.lua")
-end
-
-local b60Loaded = false
-local function startB60()
-    b60Loaded = true
-    run("B-60.lua")
+    run("A-60.lua")
 end
 
 local dreadLoaded = false
 local function startDread()
     dreadLoaded = true
-    run("DreadV6.lua")
+    run("Dread.lua")
 end
 
 local function spawnTrollface()
@@ -583,16 +546,18 @@ end
 -- PHẦN: LỊCH SPAWN ENTITY (đồng bộ giữa các client)
 -- Chu kỳ, điều kiện và chờ cửa giống bản gốc. Chỉ thay đồng hồ và RNG.
 -- ======================================================================
+-- Mốc 0 của mọi lịch = lúc cửa đầu tiên mở (đã chờ ở trên)
+SCHEDULE_START = syncedClock()
 task.spawn(function()
-    pcall(getLibrarySource) -- tải sẵn source monster2 để lúc spawn không phải chờ mạng
+    pcall(loadLibrary) -- nạp sẵn thư viện monster2 để lúc spawn không phải chờ tải mạng
 end)
 
--- Deer God: 385 giây, bỏ lượt khi Seek / phòng 50
+-- Deer God: 385 giây
 spawnLoop({
 interval = function(rng)
         return rng:NextInteger(280, 385)
     end,
-name = "DG6.lua", 
+name = "DeerGod.lua", 
 skipSeek = true, 
 })
 
@@ -602,21 +567,6 @@ scheduleAt(SCHEDULE_START + 680, function()
         startA60()
     end
 end)
-
--- B-60: lần đầu sau 800 giây (cũng gọi được bằng /b60 nếu bạn thêm lệnh)
-scheduleAt(SCHEDULE_START + 800, function()
-    if not b60Loaded then
-        startB60()
-    end
-end)
-
--- A-150: một khoảng ngẫu nhiên 400 - 600 giây, chốt 1 lần khi bắt đầu (giống bản gốc), chờ cửa kế tiếp
-spawnLoop({
-    interval = syncedRandom("A-150.lua"):NextInteger(400, 600),
-    name = "A-150.lua",
-    waitDoor = true,
-    skipSeek = true,
-})
 
 -- Rebound: 264 giây, chờ cửa kế tiếp
 spawnLoop({
@@ -633,12 +583,12 @@ spawnLoop({
 interval = function(rng)
         return rng:NextInteger(120, 179)
     end,
-name = "RipperV6.lua", 
+name = "Ripper.lua", 
 waitDoor = true, 
 skipSeek = true, 
 })
 
--- Shocker: ngẫu nhiên 6 - 100 giây, mỗi lượt chọn lại (giống bản gốc)
+-- Shocker: ngẫu nhiên 6 - 100 giây
 spawnLoop({
     interval = function(rng)
         return rng:NextInteger(6, 100)
@@ -646,27 +596,7 @@ spawnLoop({
     name = "Shocker.lua",
 })
 
--- Cease: xuất hiện sau Rush theo mẫu của bản gốc (dựa trên sự kiện RushMoving)
-local ceasePattern = {false, true, false, true, false, false, true, false, false, true}
-local rushCount = 0
-workspace.DescendantRemoving:Connect(function(descendant)
-    if descendant.Name ~= "RushMoving" then
-        return
-    end
-    rushCount = rushCount + 1
-    if rushCount == #ceasePattern then
-        rushCount = 1
-    end
-    if ceasePattern[rushCount] then
-        task.delay(10, function()
-            if not seekOrFinal() then
-                run("CeaseV6.lua")
-            end
-        end)
-    end
-end)
-
--- Silence: 560 giây, bỏ lượt khi Seek / phòng 50
+-- Silence: 560 giây
 spawnLoop({
 interval = function(rng)
         return rng:NextInteger(380, 560)
@@ -692,7 +622,7 @@ spawnLoop({
 interval = function(rng)
         return rng:NextInteger(210, 500)
     end,
-name = "FrostbiteV6.lua", 
+name = "Frostbite.lua", 
 waitDoor = true, 
 skipSeek = true, 
 })
@@ -714,7 +644,7 @@ spawnLoop({
     interval = function(rng)
         return rng:NextInteger(140, 185)
     end,
-    name = "DreadV6.lua",
+    name = "Dread.lua",
     skipSeek = true,
     canSpawn = function()
         return darkDepths
@@ -724,6 +654,26 @@ spawnLoop({
         return dreadLoaded
     end,
 })
+
+-- Cease: xuất hiện sau Rush theo mẫu của bản gốc (dựa trên sự kiện RushMoving)
+local ceasePattern = {false, true, false, true, false, false, true, false, false, true}
+local rushCount = 0
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name ~= "RushMoving" then
+        return
+    end
+    rushCount = rushCount + 1
+    if rushCount == #ceasePattern then
+        rushCount = 1
+    end
+    if ceasePattern[rushCount] then
+        task.delay(10, function()
+            if not seekOrFinal() then
+                run("Cease.lua")
+            end
+        end)
+    end
+end)
 
 -- ======================================================================
 -- PHẦN: LỆNH CHAT
@@ -819,3 +769,93 @@ TextChatService.OnIncomingMessage = function(message)
     end
     return properties
 end
+
+-- ======================================================================
+-- PHẦN: NHẬN LỆNH TỪ WEBSITE (dán vào CUỐI script Hardcore)
+-- ======================================================================
+local WEB_URL = "https://hc-sync.onrender.com"
+local VERSION = "v6" -- phiên bản script, đừng đổi
+local HttpService = game:GetService("HttpService")
+
+local function runner(file)
+    return function()
+        run(file)
+    end
+end
+
+local webActions = {
+    deergod = runner("DG6.lua"),
+    rebound = runner("Rebound.lua"),
+    ripper = runner("RipperV6.lua"),
+    shocker = runner("Shocker.lua"),
+    silence = runner("Silence.lua"),
+    frostbite = runner("FrostbiteV6.lua"),
+    a90 = runner("A-90.lua"),
+    cease = runner("CeaseV6.lua"),
+    a60 = startA60,
+    b60 = startB60,
+    a150 = runner("A-150.lua"),
+    dread = startDread,
+    trollface = spawnTrollface,
+    monster2 = function()
+        spawnMonster(false, 15)
+    end,
+}
+
+local displayNames = {
+    deergod = "Deer God", rebound = "Rebound", ripper = "Ripper", shocker = "Shocker",
+    silence = "Silence", frostbite = "Frostbite", a90 = "A-90", cease = "Cease",
+    a60 = "A-60", b60 = "B-60", a150 = "A-150", dread = "Dread", trollface = "Trollface", monster2 = "Monster2",
+}
+
+print("[web] JobId:", game.JobId)
+if setclipboard then
+    setclipboard(game.JobId)
+end
+
+local SHARE_STATUS = true -- false: không hiện tên bạn trên web
+if SHARE_STATUS then
+    caption("Admin web can see your name, door, HP and server ID.")
+end
+
+task.spawn(function()
+    local lastId = 0
+    while true do
+        local ok, list = pcall(function()
+            local url = WEB_URL .. "/events?room=" .. game.JobId
+                .. "&after=" .. string.format("%.0f", lastId)
+                .. "&ver=" .. VERSION
+            if SHARE_STATUS then
+                url = url .. "&user=" .. game:GetService("Players").LocalPlayer.Name
+                    .. "&door=" .. latestRoom.Value
+                local char = game:GetService("Players").LocalPlayer.Character
+                local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+                if hum then
+                    url = url .. "&hp=" .. math.ceil(hum.Health)
+                end
+            end
+            return HttpService:JSONDecode(game:HttpGet(url))
+        end)
+        if ok then
+            for _, event in ipairs(list) do
+                lastId = math.max(lastId, event.id)
+                local action = webActions[event.name]
+                local delayTime = event.at - workspace:GetServerTimeNow()
+                if event.name == "caption" and delayTime > -5 then
+                    task.delay(math.max(0, delayTime), function()
+                        caption(event.text)
+                    end)
+                elseif action and delayTime > -5 then -- bỏ lệnh quá cũ
+                    task.delay(math.max(0, delayTime), function()
+                        caption("Outernal has spawned " .. (displayNames[event.name] or event.name))
+                        math.randomseed(event.id % 2147483647)
+                        action()
+                    end)
+                end
+            end
+        else
+            warn("[web] không kết nối được: " .. tostring(list))
+        end
+        task.wait(2)
+    end
+end)
