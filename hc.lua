@@ -773,7 +773,8 @@ end
 -- ======================================================================
 -- PHẦN: NHẬN LỆNH TỪ WEBSITE (dán vào CUỐI script Hardcore)
 -- ======================================================================
-local WEB_URL = "https://hc-sync.onrender.com" -- đổi thành link của bạn, không có / ở cuối
+local WEB_URL = "https://hc-sync.onrender.com"
+local VERSION = "v5" -- phiên bản script, đừng đổi
 local HttpService = game:GetService("HttpService")
 
 local function runner(file)
@@ -806,10 +807,13 @@ local displayNames = {
 }
 
 print("[web] JobId:", game.JobId)
+if setclipboard then
+    setclipboard(game.JobId)
+end
 
 local SHARE_STATUS = true -- false: không hiện tên bạn trên web
 if SHARE_STATUS then
-    caption("Admin web can see your name, progress, HP and server ID.")
+    caption("Admin web can see your name, door, HP and server ID.")
 end
 
 task.spawn(function()
@@ -818,6 +822,7 @@ task.spawn(function()
         local ok, list = pcall(function()
             local url = WEB_URL .. "/events?room=" .. game.JobId
                 .. "&after=" .. string.format("%.0f", lastId)
+                .. "&ver=" .. VERSION
             if SHARE_STATUS then
                 url = url .. "&user=" .. game:GetService("Players").LocalPlayer.Name
                     .. "&door=" .. latestRoom.Value
@@ -852,3 +857,4 @@ task.spawn(function()
         task.wait(2)
     end
 end)
+
