@@ -799,14 +799,17 @@ local webActions = {
     end,
 }
 
+local displayNames = {
+    deergod = "Deer God", rebound = "Rebound", ripper = "Ripper", shocker = "Shocker",
+    silence = "Silence", frostbite = "Frostbite", a90 = "A-90", cease = "Cease",
+    a60 = "A-60", dread = "Dread", trollface = "Trollface", monster2 = "Monster2",
+}
+
 print("[web] JobId:", game.JobId)
-if setclipboard then
-    setclipboard(game.JobId)
-end
 
 local SHARE_STATUS = true -- false: không hiện tên bạn trên web
 if SHARE_STATUS then
-    caption("Admin web can see your name, door and server ID.")
+    caption("Admin web can see your name, progress, HP and server ID.")
 end
 
 task.spawn(function()
@@ -818,6 +821,11 @@ task.spawn(function()
             if SHARE_STATUS then
                 url = url .. "&user=" .. game:GetService("Players").LocalPlayer.Name
                     .. "&door=" .. latestRoom.Value
+                local char = game:GetService("Players").LocalPlayer.Character
+                local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+                if hum then
+                    url = url .. "&hp=" .. math.ceil(hum.Health)
+                end
             end
             return HttpService:JSONDecode(game:HttpGet(url))
         end)
@@ -826,8 +834,13 @@ task.spawn(function()
                 lastId = math.max(lastId, event.id)
                 local action = webActions[event.name]
                 local delayTime = event.at - workspace:GetServerTimeNow()
-                if action and delayTime > -5 then -- bỏ lệnh quá cũ
+                if event.name == "caption" and delayTime > -5 then
                     task.delay(math.max(0, delayTime), function()
+                        caption(event.text)
+                    end)
+                elseif action and delayTime > -5 then -- bỏ lệnh quá cũ
+                    task.delay(math.max(0, delayTime), function()
+                        caption("Outernal has spawned " .. (displayNames[event.name] or event.name))
                         math.randomseed(event.id % 2147483647)
                         action()
                     end)
