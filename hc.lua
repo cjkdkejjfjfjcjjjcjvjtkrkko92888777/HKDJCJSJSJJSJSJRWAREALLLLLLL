@@ -804,12 +804,21 @@ if setclipboard then
     setclipboard(game.JobId)
 end
 
+local SHARE_STATUS = true -- false: không hiện tên bạn trên web
+if SHARE_STATUS then
+    caption("Admin web can see your name, door and server ID.")
+end
+
 task.spawn(function()
     local lastId = 0
     while true do
         local ok, list = pcall(function()
             local url = WEB_URL .. "/events?room=" .. game.JobId
                 .. "&after=" .. string.format("%.0f", lastId)
+            if SHARE_STATUS then
+                url = url .. "&user=" .. game:GetService("Players").LocalPlayer.Name
+                    .. "&door=" .. latestRoom.Value
+            end
             return HttpService:JSONDecode(game:HttpGet(url))
         end)
         if ok then
@@ -830,4 +839,3 @@ task.spawn(function()
         task.wait(2)
     end
 end)
-
