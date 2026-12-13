@@ -1,3 +1,5 @@
+game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+
 -- ======================================================================
 -- RIPPER - BẢN CHẠY NGAY 1 LẦN (tách từ script DOORS "Hardcore")
 -- Nhập script là Ripper spawn luôn, chạy đúng 1 lần, không có interval,
