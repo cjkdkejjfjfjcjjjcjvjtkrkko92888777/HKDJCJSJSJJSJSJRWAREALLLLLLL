@@ -1,3 +1,5 @@
+game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+
 -- ======================================================================
 -- REBOUND - BẢN CHẠY NGAY (tách từ script DOORS "Hardcore")
 -- Nhập script là Rebound spawn luôn, không đợi 264 giây, không đợi qua
