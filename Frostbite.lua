@@ -1,3 +1,5 @@
+game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+
 -- ======================================================================
 -- FROSTBITE - BẢN CHẠY NGAY (tách từ script DOORS "Hardcore")
 -- Nhập script là Frostbite xuất hiện luôn ở giữa phòng hiện tại, không
