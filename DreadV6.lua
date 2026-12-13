@@ -1,3 +1,5 @@
+game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+
 -- ======================================================================
 -- DREAD - BẢN CHẠY NGAY (tách từ script DOORS "Hardcore")
 -- Nhập script là Dread xuất hiện luôn, không đợi.
