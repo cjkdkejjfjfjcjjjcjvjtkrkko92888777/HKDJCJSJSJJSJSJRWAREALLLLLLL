@@ -1,4 +1,3 @@
-
 -- ======================================================================
 -- HARDCORE (V6, bản đã fix) - DOORS
 -- Chạy ở cửa 0. Các entity / hệ thống được nạp bằng loadstring từ GitHub,
@@ -626,6 +625,13 @@ local webActions = {
     end,
 }
 
+-- Những entity này hết cooldown thì phải CHỜ cửa kế tiếp mở (local
+-- LatestRoom.Changed:Wait()) rồi mới thực sự chạy, giống bản gốc. Server chỉ
+-- lo phần cooldown, không đoán hộ lúc nào cửa mở.
+local waitDoorEntities = {
+    rebound = true, ripper = true, frostbite = true, a150 = true,
+}
+
 local displayNames = {
     deergod = "Deer God", rebound = "Rebound", ripper = "Ripper", shocker = "Shocker",
     silence = "Silence", frostbite = "Frostbite", a90 = "A-90", cease = "Cease",
@@ -709,6 +715,10 @@ task.spawn(function()
                             -- chỉ hiện caption khi admin bấm nút trên web, không hiện khi
                             -- entity tự xuất hiện theo lịch tự động / chờ cửa / Dark Depths
                             caption("Outernal has spawned " .. (displayNames[event.name] or event.name))
+                        end
+                        if waitDoorEntities[event.name] and not event.manual then
+                            -- hết cooldown rồi, nhưng chờ đúng lúc cửa kế tiếp mở trên MÁY NÀY
+                            latestRoom.Changed:Wait()
                         end
                         math.randomseed(event.id % 2147483647)
                         action()
