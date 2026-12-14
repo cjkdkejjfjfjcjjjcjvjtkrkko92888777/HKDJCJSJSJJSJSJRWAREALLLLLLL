@@ -1,4 +1,4 @@
-game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+
 
 -- ======================================================================
 -- FROSTBITE - BẢN CHẠY NGAY (tách từ script DOORS "Hardcore")
