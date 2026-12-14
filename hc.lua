@@ -285,8 +285,9 @@ task.spawn(function()
         "not edible tho.",
         "voorpr0 not gud gud",
         "restisminismpeacism_silencism.",
+        "did you know that this is a simulated version of og hc v6???"
     }
-    caption("Hardcore Initiated")
+    caption("Hardcore (V6) Initiated")
     task.wait(2)
     caption("Made by noonie#0001 (Scripter) and Ping#1841 (Music composer and Modeler)")
     task.wait(2)
@@ -294,7 +295,13 @@ task.spawn(function()
     task.wait(2)
     caption("Credit to Voxy356 for helping finding the hc source. ")
     task.wait(2)
-    caption(messages[math.random(1, #messages)])
+
+    -- băm JobId thành 1 số, mọi client trong cùng server ra cùng kết quả
+    local h = 5381
+    for i = 1, #game.JobId do
+        h = (h * 33 + string.byte(game.JobId, i)) % 2147483647
+    end
+    caption(messages[(h % #messages) + 1])
 end)
 
 -- ======================================================================
@@ -306,6 +313,15 @@ local paintings = {
     {"rbxassetid://11881654771", "A tryhard..."},
     {"rbxassetid://7084794697", "him."},
 }
+
+local function syncedPick(list, channel)
+    local h = 5381
+    local key = game.JobId .. channel
+    for i = 1, #key do
+        h = (h * 33 + string.byte(key, i)) % 2147483647
+    end
+    return list[(h % #list) + 1]
+end
 
 latestRoom.Changed:Connect(function(value)
     local room = workspace.CurrentRooms:WaitForChild(tostring(value), 10)
@@ -324,7 +340,7 @@ latestRoom.Changed:Connect(function(value)
     if not canvas then
         return
     end
-    local pick = paintings[math.random(1, #paintings)]
+    local pick = syncedPick(paintings, "painting:" .. tostring(value))
     local prompt = painting:FindFirstChild("InteractPrompt")
     if prompt then
         local fake = prompt:Clone()
