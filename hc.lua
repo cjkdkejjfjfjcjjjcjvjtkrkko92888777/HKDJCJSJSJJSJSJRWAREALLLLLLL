@@ -620,9 +620,6 @@ local displayNames = {
 }
 
 print("[web] JobId:", game.JobId)
-if setclipboard then
-    setclipboard(game.JobId)
-end
 
 local SHARE_STATUS = true -- false: không hiện tên bạn trên web
 if SHARE_STATUS then
