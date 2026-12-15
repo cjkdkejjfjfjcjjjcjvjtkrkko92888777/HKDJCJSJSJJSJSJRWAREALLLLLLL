@@ -287,7 +287,7 @@ task.spawn(function()
         "restisminismpeacism_silencism.",
         "did you know that this is a simulated version of og hc v6???"
     }
-    caption("Hardcore (V6) Initiated")
+    caption("Hardcore Initiated")
     task.wait(2)
     caption("Made by noonie#0001 (Scripter) and Ping#1841 (Music composer and Modeler)")
     task.wait(2)
