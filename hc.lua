@@ -646,6 +646,59 @@ local function round(n)
     return math.floor(n * 10 + 0.5) / 10
 end
 
+-- ESP: cache Wardrobe / RoomEntrance / RoomExit của từng phòng
+local espCache = setmetatable({}, {__mode = "k"}) -- [room] = {w = {{x,z}...}, i = {x,z}, o = {x,z}}
+local espBusy = setmetatable({}, {__mode = "k"})
+
+local function r0(n)
+    return math.floor(n + 0.5)
+end
+
+local function scanRoom(room)
+    local esp = {w = {}}
+    for _, obj in ipairs(room:GetDescendants()) do
+        local name = obj.Name
+        if name == "Wardrobe" and obj:IsA("Model") then
+            if #esp.w < 8 then
+                local p = obj:GetPivot().Position
+                table.insert(esp.w, {r0(p.X), r0(p.Z)})
+            end
+        elseif name == "RoomEntrance" and obj:IsA("BasePart") then
+            esp.i = {r0(obj.Position.X), r0(obj.Position.Z)}
+        elseif name == "RoomExit" and obj:IsA("BasePart") then
+            esp.o = {r0(obj.Position.X), r0(obj.Position.Z)}
+        end
+    end
+    return esp
+end
+
+-- chờ phòng load đầy đủ (số descendant không đổi ~1s) rồi mới quét
+local function watchRoom(room)
+    if espBusy[room] then
+        return
+    end
+    espBusy[room] = true
+    task.spawn(function()
+        local lastCount, stable, esp = -1, 0, nil
+        for _ = 1, 40 do -- tối đa ~20s
+            task.wait(0.5)
+            if not room.Parent then
+                return
+            end
+            local count = #room:GetDescendants()
+            stable = (count == lastCount) and stable + 1 or 0
+            lastCount = count
+            if stable >= 2 then
+                esp = scanRoom(room)
+                if esp.i and esp.o then
+                    break
+                end
+            end
+        end
+        espCache[room] = esp or scanRoom(room)
+    end)
+end
+
 -- dữ liệu cho bản đồ: phòng, vị trí + hướng nhìn, các model đang di chuyển ngoài phòng
 local function mapData()
     local players = game:GetService("Players")
@@ -660,11 +713,18 @@ local function mapData()
         r = {},
         e = {},
     }
-    for _, room in ipairs(workspace.CurrentRooms:GetChildren()) do
+        for _, room in ipairs(workspace.CurrentRooms:GetChildren()) do
         if room:IsA("Model") and #data.r < 6 then
             local cf, size = room:GetBoundingBox()
             local _, yaw = cf:ToEulerAnglesYXZ()
-            table.insert(data.r, {round(cf.X), round(cf.Z), round(size.X), round(size.Z), round(yaw)})
+            local entry = {round(cf.X), round(cf.Z), round(size.X), round(size.Z), round(yaw)}
+            local esp = espCache[room]
+            if esp then
+                entry[6] = esp
+            else
+                watchRoom(room)
+            end
+            table.insert(data.r, entry)
         end
     end
     for _, obj in ipairs(workspace:GetChildren()) do
@@ -741,6 +801,6 @@ task.spawn(function()
                 watching = game:HttpGet(url) == "1"
             end)
         end
-        task.wait(watching and 0.2 or 1.5)
+                task.wait(watching and 0.1 or 0.75)
     end
 end)
