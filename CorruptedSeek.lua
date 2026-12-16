@@ -121,14 +121,24 @@ local function setupSeek(seekModel)
     
     task.spawn(function() 
     local controller = cloneRig:FindFirstChildWhichIsA("AnimationController", true)
+local animator = controller:FindFirstChildOfClass("Animator")
 
-    local anim = Instance.new("Animation")
-    anim.AnimationId = "rbxassetid://9896641335"
+if not animator then
+    animator = Instance.new("Animator")
+    animator.Parent = controller
+end
 
-    local track = controller:LoadAnimation(anim)
-    track:Play()
-    track.Stopped:Wait()
-        controller:LoadAnimation(cloneRig.AnimRun):Play()
+local anim = Instance.new("Animation")
+anim.AnimationId = "rbxassetid://9896641335"
+
+local track = animator:LoadAnimation(anim)
+track.Priority = Enum.AnimationPriority.Action
+track:Play()
+track.Stopped:Wait()
+
+local runTrack = animator:LoadAnimation(cloneRig.AnimRun)
+runTrack.Priority = Enum.AnimationPriority.Action
+runTrack:Play()
         end) 
 
     -- Dọn dẹp khi Seek gốc biến mất
