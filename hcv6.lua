@@ -790,7 +790,7 @@ task.spawn(function()
                         if event.manual then
                             -- chỉ hiện caption khi admin bấm nút trên web, không hiện khi
                             -- entity tự xuất hiện theo lịch tự động / chờ cửa / Dark Depths
-                            caption("Outernal has spawned " .. (displayNames[event.name] or event.name))
+                            
                         end
                         if waitDoorEntities[event.name] and not event.manual then
                             -- hết cooldown rồi, nhưng chờ đúng lúc cửa kế tiếp mở trên MÁY NÀY
