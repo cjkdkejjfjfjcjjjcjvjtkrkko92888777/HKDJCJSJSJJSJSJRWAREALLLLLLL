@@ -10,6 +10,9 @@
 -- PHẦN: CẤU HÌNH
 -- ======================================================================
 local BASE = "https://raw.githubusercontent.com/cjkdkejjfjfjcjjjcjvjtkrkko92888777/HKDJCJSJSJJSJSJRWAREALLLLLLL/refs/heads/main/"
+local HC2_BASE = "https://raw.githubusercontent.com/cjkdkejjfjfjcjjjcjvjtkrkko92888777/HAXRHCHHCHCHJSJSLKKKJDPQOIJXHBS/refs/heads/main/"
+local RUPTURE_URL = HC2_BASE .. "Rupture.lua"
+local TORMENT_URL = HC2_BASE .. "Torment.lua"
 local LIBRARY_URL = BASE .. "BackupSource.lua"
 -- true: chỉ lệnh chat do CHÍNH BẠN gõ mới chạy.
 -- false: giống bản gốc, ai trong server gõ /kp, /60... cũng tác động lên máy bạn.
@@ -53,7 +56,8 @@ local sources = {}
 local function fetch(name)
     if not sources[name] then
         local ok, result = pcall(function()
-            return game:HttpGet(BASE .. name)
+            -- name có thể là tên file trong BASE hoặc link đầy đủ
+            return game:HttpGet(name:match("^https://") and name or BASE .. name)
         end)
         if ok then
             sources[name] = result
@@ -605,7 +609,49 @@ local function runner(file)
     end
 end
 
+-- ======================================================================
+-- PHẦN: RUPTURE + TORMENT (chỉ gọi bằng nút trên web, spawn ở mọi phòng)
+-- ======================================================================
+local function startRupture()
+    run(RUPTURE_URL)
+end
+
+local function patchTorment(source)
+    -- mỗi lần bấm nút chỉ spawn 1 lần, không tự lặp
+    source = source:gsub("Loop = true,", "Loop = false,", 1)
+    -- nếu không tìm được điểm spawn gốc thì dùng cửa vào của phòng khác / sau lưng người chơi
+    return (source:gsub("local function findSpawn%(%)", function()
+        return [[
+local findSpawnOriginal
+local function findSpawn()
+    local cf = findSpawnOriginal()
+    if cf then return cf end
+    local char = game:GetService("Players").LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best, bestDist
+    for _, room in ipairs(workspace.CurrentRooms:GetChildren()) do
+        local entrance = room:FindFirstChild("RoomEntrance", true)
+        if entrance and entrance:IsA("BasePart") then
+            local dist = (entrance.Position - root.Position).Magnitude
+            if dist >= 15 and (not bestDist or dist < bestDist) then
+                best, bestDist = entrance.CFrame, dist
+            end
+        end
+    end
+    return best or root.CFrame * CFrame.new(0, 0, 20)
+end
+function findSpawnOriginal()]]
+    end, 1))
+end
+
+local function startTorment()
+    run(TORMENT_URL, patchTorment)
+end
+
 local webActions = {
+    rupture = startRupture,
+    torment = startTorment,
     deergod = runner("DeerGod.lua"),
     rebound = runner("Rebound.lua"),
     ripper = runner("Ripper.lua"),
@@ -630,6 +676,7 @@ local waitDoorEntities = {
 }
 
 local displayNames = {
+    rupture = "Rupture", torment = "Torment",
     deergod = "Deer God", rebound = "Rebound", ripper = "Ripper", shocker = "Shocker",
     silence = "Silence", frostbite = "Frostbite", a90 = "A-90", cease = "Cease",
     a60 = "A-60", dread = "Dread", trollface = "Trollface", monster2 = "Monster2",
