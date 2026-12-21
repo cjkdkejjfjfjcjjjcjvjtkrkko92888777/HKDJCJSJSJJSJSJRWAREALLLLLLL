@@ -626,49 +626,9 @@ local function runner(file)
     end
 end
 
--- ======================================================================
--- PHẦN: RUPTURE + TORMENT (chỉ gọi bằng nút trên web, spawn ở mọi phòng)
--- ======================================================================
-local function startRupture()
-    run(RUPTURE_URL)
-end
-
-local function patchTorment(source)
-    -- mỗi lần bấm nút chỉ spawn 1 lần, không tự lặp
-    source = source:gsub("Loop = true,", "Loop = false,", 1)
-    -- nếu không tìm được điểm spawn gốc thì dùng cửa vào của phòng khác / sau lưng người chơi
-    return (source:gsub("local function findSpawn%(%)", function()
-        return [[
-local findSpawnOriginal
-local function findSpawn()
-    local cf = findSpawnOriginal()
-    if cf then return cf end
-    local char = game:GetService("Players").LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-    local best, bestDist
-    for _, room in ipairs(workspace.CurrentRooms:GetChildren()) do
-        local entrance = room:FindFirstChild("RoomEntrance", true)
-        if entrance and entrance:IsA("BasePart") then
-            local dist = (entrance.Position - root.Position).Magnitude
-            if dist >= 15 and (not bestDist or dist < bestDist) then
-                best, bestDist = entrance.CFrame, dist
-            end
-        end
-    end
-    return best or root.CFrame * CFrame.new(0, 0, 20)
-end
-function findSpawnOriginal()]]
-    end, 1))
-end
-
-local function startTorment()
-    run(TORMENT_URL, patchTorment)
-end
-
 local webActions = {
-    rupture = startRupture,
-    torment = startTorment,
+    rupture = runner(RUPTURE_URL),
+    torment = runner(TORMENT_URL),
     deergod = runner("DG6.lua"),
     rebound = runner("Rebound.lua"),
     ripper = runner("RipperV6.lua"),
