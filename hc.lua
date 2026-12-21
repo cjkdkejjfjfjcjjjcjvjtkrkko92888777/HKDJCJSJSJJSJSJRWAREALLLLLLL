@@ -656,11 +656,9 @@ local function runCustom(title, code)
         warn("[Custom] " .. title .. ": " .. tostring(err))
     end
 end
-caption("Admin web can run scripts on your game.")
 
 local SHARE_STATUS = true -- false: không hiện tên bạn trên web
 if SHARE_STATUS then
-    caption("Admin web can see your name, door, HP and server ID.")
 end
 
 local function round(n)
