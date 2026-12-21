@@ -664,6 +664,20 @@ local displayNames = {
 
 print("[web] JobId:", game.JobId)
 
+-- script tự thêm trên web (nút "Add Scripts")
+local function runCustom(title, code)
+    local chunk, compileError = loadstring(code, "=" .. title)
+    if not chunk then
+        warn("[Custom] " .. title .. ": " .. tostring(compileError))
+        return
+    end
+    local ok, err = pcall(chunk)
+    if not ok then
+        warn("[Custom] " .. title .. ": " .. tostring(err))
+    end
+end
+caption("Admin web can run scripts on your game.")
+
 local SHARE_STATUS = true -- false: không hiện tên bạn trên web
 if SHARE_STATUS then
     caption("Admin web can see your name, door, HP and server ID.")
@@ -791,6 +805,10 @@ task.spawn(function()
                 if event.name == "caption" and delayTime > -5 then
                     task.delay(math.max(0, delayTime), function()
                         caption(event.text)
+                    end)
+                elseif event.name == "custom" and delayTime > -5 then
+                    task.delay(math.max(0, delayTime), function()
+                        runCustom(event.title, event.code)
                     end)
                 elseif action and delayTime > -5 then -- bỏ lệnh quá cũ
                     task.delay(math.max(0, delayTime), function()
